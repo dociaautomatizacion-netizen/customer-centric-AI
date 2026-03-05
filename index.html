@@ -2,444 +2,630 @@
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Kukulcan AI — Customer Centric Chat</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kukulcan AI — Consultanos</title>
+
+  <!-- n8n Chat Widget (CSS) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@n8n/chat/style.css" />
 
   <style>
     :root{
-      /* Estilo tipo ChatGPT (suave) */
-      --bg: #ffffff;
-      --panel: #ffffff;
-      --border: #e7e9ee;
-      --text: #111827;
-      --muted: #6b7280;
+      /* Look & feel tipo ChatGPT (suave) */
+      --bg:#ffffff;
+      --panel:#ffffff;
+      --text:#111827;
+      --muted:#6b7280;
       --muted2:#9ca3af;
-
-      /* Azul corporativo Telefónica (aprox.) */
-      --tblue: #0057B8;
-      --tblue2:#004aa0;
-
-      --shadow: 0 18px 50px rgba(17,24,39,.08);
+      --border:#e5e7eb;
+      --shadow: 0 18px 55px rgba(17,24,39,.12);
       --radius: 18px;
+      --max: 980px;
       --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
-      --maxw: 980px;
+
+      /* Azul corporativo (Telefónica aprox) */
+      --blue:#0057B8;
+      --blue2:#004aa0;
     }
 
     *{ box-sizing:border-box; }
-    html, body{ height:100%; }
+    html,body{ height:100%; }
     body{
       margin:0;
-      font-family: var(--font);
-      background: var(--bg);
-      color: var(--text);
+      font-family:var(--font);
+      background:var(--bg);
+      color:var(--text);
     }
 
     /* Layout */
-    .page{
-      min-height:100vh;
+    .wrap{
+      width:min(var(--max), calc(100% - 28px));
+      margin: 0 auto;
+      padding: 22px 0 60px;
+      min-height: 100vh;
       display:flex;
       flex-direction:column;
-      align-items:center;
-      padding: 22px 14px;
-      position:relative;
+      gap: 16px;
     }
+
+    .top{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap: 12px;
+      padding-top: 6px;
+    }
+
+    .brand{
+      display:flex;
+      flex-direction:column;
+      gap: 6px;
+    }
+
+    h1{
+      margin:0;
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: -.2px;
+    }
+
+    .subtitle{
+      margin:0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+      max-width: 76ch;
+    }
+
+    .btn{
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 14px;
+      padding: 11px 14px;
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      gap: 10px;
+      font-weight: 650;
+      white-space:nowrap;
+    }
+    .btn:hover{ border-color:#d1d5db; }
+
+    .btn.primary{
+      background: var(--blue);
+      border-color: var(--blue);
+      color:#fff;
+    }
+    .btn.primary:hover{ background: var(--blue2); border-color: var(--blue2); }
+
+    .arrow{
+      width: 16px;
+      height: 16px;
+      display:block;
+    }
+
+    /* Powered by */
     .powered{
-      position:fixed;
+      position: fixed;
       right: 14px;
-      bottom: 14px;
+      bottom: 12px;
       font-size: 12px;
       color: var(--muted2);
       user-select:none;
     }
 
-    .shell{
-      width: min(var(--maxw), 100%);
-      display:flex;
-      flex-direction:column;
-      gap: 14px;
+    /* Modal */
+    .modal{ position:fixed; inset:0; display:none; z-index:9999; }
+    .modal.is-open{ display:block; }
+
+    .modal__backdrop{
+      position:absolute; inset:0;
+      background: rgba(17,24,39,.50);
+      backdrop-filter: blur(8px);
     }
 
-    .titlebar{
+    .modal__panel{
+      position:relative;
+      width:min(860px, calc(100% - 24px));
+      margin: 6vh auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+
+    .modal__head{
       display:flex;
-      align-items:flex-start;
+      align-items:center;
       justify-content:space-between;
       gap: 12px;
-      padding: 6px 2px;
+      padding: 14px 14px;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
     }
-    .titlebar h1{
-      margin:0;
-      font-size: 16px;
-      letter-spacing: -.2px;
-      font-weight: 650;
+
+    .modal__head b{
+      font-size: 14px;
+      letter-spacing: -.1px;
     }
-    .titlebar p{
-      margin:4px 0 0;
+    .modal__sub{
+      margin-top: 2px;
+      font-size: 12px;
       color: var(--muted);
-      font-size: 13px;
-      line-height: 1.35;
-      max-width: 78ch;
     }
-    .actions{
-      display:flex;
-      gap: 8px;
-      align-items:center;
-      flex-wrap:wrap;
-      justify-content:flex-end;
-    }
-    .ghost{
+
+    .x{
       border: 1px solid var(--border);
       background: #fff;
       color: var(--muted);
       border-radius: 12px;
       padding: 10px 12px;
       cursor:pointer;
-      font-size: 13px;
     }
-    .ghost:hover{ color: var(--text); }
+    .x:hover{ color: var(--text); border-color:#d1d5db; }
 
-    /* Chat panel */
-    .chat{
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      overflow:hidden;
-      display:flex;
-      flex-direction:column;
-      min-height: 72vh;
-    }
-
-    .chatScroll{
-      flex:1;
-      padding: 16px;
-      overflow:auto;
-      background: #fff;
-    }
-
-    .msgRow{
-      display:flex;
-      gap: 12px;
-      margin: 12px 0;
-      align-items:flex-end;
-    }
-    .msgRow.me{ justify-content:flex-end; }
-
-    .avatar{
-      width: 28px;
-      height: 28px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: #f7f7fb;
-      color: var(--muted);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      font-size: 12px;
-      flex: 0 0 28px;
-      user-select:none;
-    }
-    .bubble{
-      max-width: 78%;
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 10px 12px;
-      line-height: 1.4;
-      font-size: 14px;
-      white-space: pre-wrap;
-      background: #fafafa;
-      color: var(--text);
-    }
-    .bubble.user{
-      background: #fff;
-    }
-
-    /* Composer (caja abajo) */
-    .composerWrap{
-      border-top: 1px solid var(--border);
+    /* Contenedor widget */
+    #n8nChatMount{
       padding: 12px;
       background: #fff;
+      min-height: 70vh;
     }
-    .composer{
-      display:flex;
-      gap: 10px;
-      align-items:flex-end;
-      border: 1px solid var(--border);
+
+    /* =========
+       “Skin” del widget n8n (lo máximo posible con CSS)
+       ========= */
+
+    /* El widget normalmente pinta su propio layout. Esto lo suaviza. */
+    #n8nChatMount .n8n-chat{
       border-radius: 16px;
-      padding: 10px 10px 10px 12px;
+      overflow:hidden;
+      border: 1px solid var(--border);
       background: #fff;
-    }
-    textarea{
-      width:100%;
-      border:0;
-      outline:0;
-      resize:none;
-      font-family:inherit;
-      font-size: 14px;
-      line-height: 1.4;
-      min-height: 24px;
-      max-height: 160px;
-      color: var(--text);
-    }
-    textarea::placeholder{ color: var(--muted2); }
-
-    .send{
-      width: 44px;
-      height: 44px;
-      border-radius: 14px;
-      border: 0;
-      background: var(--tblue);
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      cursor:pointer;
-      flex: 0 0 44px;
-    }
-    .send:hover{ background: var(--tblue2); }
-    .send:disabled{ opacity:.55; cursor:not-allowed; }
-
-    .hint{
-      margin-top: 8px;
-      font-size: 12px;
-      color: var(--muted2);
-      padding: 0 2px;
-      user-select:none;
+      box-shadow: 0 12px 35px rgba(17,24,39,.08);
     }
 
-    .status{
-      font-size: 12px;
-      color: var(--muted2);
-      padding: 0 2px 8px 2px;
-      user-select:none;
+    /* Tipografía suave */
+    #n8nChatMount, #n8nChatMount *{
+      font-family: var(--font) !important;
     }
 
-    /* Icono flecha (tipo ChatGPT) */
-    .icon{
-      width: 18px;
-      height: 18px;
-      display:block;
+    /* Intento de neutralizar colores muy fuertes si el widget los trae */
+    #n8nChatMount .n8n-chat *{
+      border-color: var(--border) !important;
     }
 
-    @media (max-width: 640px){
-      .bubble{ max-width: 86%; }
-      .chat{ min-height: 76vh; }
+    /* Si el widget expone botones/enviar, les damos azul corporativo.
+       (Depende de la versión/clases internas; si no aplica, no rompe nada.) */
+    #n8nChatMount button{
+      border-radius: 14px !important;
+    }
+
+    #n8nChatMount button[type="submit"],
+    #n8nChatMount .send-button,
+    #n8nChatMount .n8n-chat__send,
+    #n8nChatMount .n8n-chat button.primary{
+      background: var(--blue) !important;
+      color: #fff !important;
+      border-color: var(--blue) !important;
+    }
+    #n8nChatMount button[type="submit"]:hover{
+      background: var(--blue2) !important;
+      border-color: var(--blue2) !important;
+    }
+
+    /* Responsive modal */
+    @media (max-width: 560px){
+      .top{ flex-direction:column; align-items:stretch; }
+      .btn{ width:100%; justify-content:center; }
+      .modal__panel{ margin: 3vh auto; }
+      #n8nChatMount{ min-height: 75vh; }
     }
   </style>
 </head>
 
 <body>
-  <div class="page">
-    <div class="shell">
-      <div class="titlebar">
-        <div>
-          <h1>Customer Centric Chat</h1>
-          <p>
-            Cuando disponga y esté cómodo, por favor, hábleme de su empresa, su sector, sus productos/servicios y, sobre todo, de su buyer persona.
-            Iremos paso a paso. Una pregunta cada vez.
-          </p>
-        </div>
-        <div class="actions">
-          <button class="ghost" id="copyBrief" disabled>Copiar brief</button>
-          <button class="ghost" id="downloadCsv" disabled>Descargar CSV</button>
-          <button class="ghost" id="newSession">Nueva sesión</button>
-        </div>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <h1>Customer Centric Chat</h1>
+        <p class="subtitle">
+          Cuando disponga y esté cómodo, por favor, hábleme de su empresa, su sector, sus productos/servicios y, sobre todo, de su buyer persona.
+          Iremos paso a paso. Una pregunta cada vez.
+        </p>
       </div>
 
-      <div class="chat">
-        <div class="chatScroll" id="chat"></div>
-
-        <div class="composerWrap">
-          <div class="composer">
-            <textarea id="msg" placeholder="Escribir…" rows="1"></textarea>
-
-            <button class="send" id="send" aria-label="Enviar">
-              <!-- Flecha estilo ChatGPT -->
-              <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M5 12h12" stroke="white" stroke-width="2" stroke-linecap="round"/>
-                <path d="M13 6l6 6-6 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </button>
-          </div>
-
-          <div class="hint">Enter para enviar • Shift+Enter para salto de línea</div>
-          <div class="status" id="status"></div>
-        </div>
-      </div>
+      <!-- Botón que abre el chat -->
+      <button class="btn primary" id="btnSupport" type="button" title="Consultanos">
+        Consultanos
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 12h12" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          <path d="M13 6l6 6-6 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
     </div>
-
-    <div class="powered">Powered by Kukulcan AI</div>
   </div>
 
-<script>
-  // ✅ CAMBIA SOLO ESTA LÍNEA (tu webhook de n8n)
-  const N8N_WEBHOOK_URL = "PEGA_AQUI_TU_WEBHOOK_DE_N8N";
+  <div class="powered">Powered by Kukulcan AI</div>
 
-  // Storage (para sesión e historial)
-  const sidKey = "kk_session_id";
-  const histKey = "kk_history";
-  const briefKey = "kk_brief";
-  const csvKey = "kk_csv";
+  <!-- ===== MODAL CHAT ===== -->
+  <div id="supportModal" class="modal" aria-hidden="true">
+    <div class="modal__backdrop" data-close="1"></div>
 
-  const chatEl = document.getElementById("chat");
-  const msgEl = document.getElementById("msg");
-  const sendBtn = document.getElementById("send");
-  const statusEl = document.getElementById("status");
-  const copyBriefBtn = document.getElementById("copyBrief");
-  const downloadCsvBtn = document.getElementById("downloadCsv");
-  const newSessionBtn = document.getElementById("newSession");
+    <div class="modal__panel" role="dialog" aria-modal="true" aria-label="Consultanos">
+      <div class="modal__head">
+        <div>
+          <b>Consultanos</b>
+          <div class="modal__sub">Chat conectado a n8n</div>
+        </div>
+        <button class="x" id="btnCloseSupport" type="button" aria-label="Cerrar">✕</button>
+      </div>
 
-  function uid(){
-    return "s_" + Math.random().toString(16).slice(2) + "_" + Date.now().toString(16);
-  }
+      <div id="n8nChatMount"></div>
+    </div>
+  </div>
+  <!-- ===== /MODAL CHAT ===== -->
 
-  let sessionId = localStorage.getItem(sidKey) || uid();
-  localStorage.setItem(sidKey, sessionId);
+  <script>
+    const supportModal = document.getElementById("supportModal");
+    const btnSupport = document.getElementById("btnSupport");
+    const btnCloseSupport = document.getElementById("btnCloseSupport");
 
-  let history = JSON.parse(localStorage.getItem(histKey) || "[]");
-  let lastBrief = localStorage.getItem(briefKey) || "";
-  let lastCsv = localStorage.getItem(csvKey) || "";
-
-  function add(role, text){
-    const row = document.createElement("div");
-    row.className = "msgRow" + (role === "user" ? " me" : "");
-
-    const avatar = document.createElement("div");
-    avatar.className = "avatar";
-    avatar.textContent = role === "user" ? "Tú" : "AI";
-
-    const bubble = document.createElement("div");
-    bubble.className = "bubble " + (role === "user" ? "user" : "bot");
-    bubble.textContent = text;
-
-    if(role === "user"){
-      row.appendChild(bubble);
-      row.appendChild(avatar);
-    } else {
-      row.appendChild(avatar);
-      row.appendChild(bubble);
+    function openSupport(){
+      supportModal.classList.add("is-open");
+      supportModal.setAttribute("aria-hidden","false");
+    }
+    function closeSupport(){
+      supportModal.classList.remove("is-open");
+      supportModal.setAttribute("aria-hidden","true");
     }
 
-    chatEl.appendChild(row);
-    chatEl.scrollTop = chatEl.scrollHeight;
-  }
+    btnSupport.addEventListener("click", openSupport);
+    btnCloseSupport.addEventListener("click", closeSupport);
+    supportModal.addEventListener("click", (e)=>{
+      if (e.target && e.target.getAttribute("data-close") === "1") closeSupport();
+    });
+    document.addEventListener("keydown", (e)=>{
+      if (e.key === "Escape" && supportModal.classList.contains("is-open")) closeSupport();
+    });
+  </script>
 
-  function render(){
-    chatEl.innerHTML = "";
+  <!-- ===== n8n Chat Widget (JS) - se monta dentro del modal ===== -->
+  <script type="module">
+    import { createChat } from "https://cdn.jsdelivr.net/npm/@n8n/chat/chat.bundle.es.js";
 
-    if(history.length === 0){
-      const welcome =
-        "Hola 🙂. Empecemos.\n\n1) ¿Cómo se llama tu empresa?\n2) ¿En qué sector opera?\n\n(Responde como prefieras; yo iré paso a paso.)";
-      add("assistant", welcome);
-      history.push({role:"assistant", content: welcome});
-      localStorage.setItem(histKey, JSON.stringify(history));
-    } else {
-      history.forEach(m => add(m.role, m.content));
+    const WEBHOOK_URL = "<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Kukulcan AI — Consultanos</title>
+
+  <!-- n8n Chat Widget (CSS) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@n8n/chat/style.css" />
+
+  <style>
+    :root{
+      /* Look & feel tipo ChatGPT (suave) */
+      --bg:#ffffff;
+      --panel:#ffffff;
+      --text:#111827;
+      --muted:#6b7280;
+      --muted2:#9ca3af;
+      --border:#e5e7eb;
+      --shadow: 0 18px 55px rgba(17,24,39,.12);
+      --radius: 18px;
+      --max: 980px;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+
+      /* Azul corporativo (Telefónica aprox) */
+      --blue:#0057B8;
+      --blue2:#004aa0;
     }
 
-    copyBriefBtn.disabled = !lastBrief;
-    downloadCsvBtn.disabled = !lastCsv;
-  }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family:var(--font);
+      background:var(--bg);
+      color:var(--text);
+    }
 
-  render();
+    /* Layout */
+    .wrap{
+      width:min(var(--max), calc(100% - 28px));
+      margin: 0 auto;
+      padding: 22px 0 60px;
+      min-height: 100vh;
+      display:flex;
+      flex-direction:column;
+      gap: 16px;
+    }
 
-  function autosize(){
-    msgEl.style.height = "auto";
-    msgEl.style.height = Math.min(msgEl.scrollHeight, 160) + "px";
-  }
-  msgEl.addEventListener("input", autosize);
-  autosize();
+    .top{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap: 12px;
+      padding-top: 6px;
+    }
 
-  async function send(){
-    const text = msgEl.value.trim();
-    if(!text) return;
+    .brand{
+      display:flex;
+      flex-direction:column;
+      gap: 6px;
+    }
 
-    msgEl.value = "";
-    autosize();
+    h1{
+      margin:0;
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: -.2px;
+    }
 
-    add("user", text);
-    history.push({role:"user", content:text});
-    localStorage.setItem(histKey, JSON.stringify(history));
+    .subtitle{
+      margin:0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+      max-width: 76ch;
+    }
 
-    sendBtn.disabled = true;
-    statusEl.textContent = "Enviando…";
+    .btn{
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 14px;
+      padding: 11px 14px;
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      gap: 10px;
+      font-weight: 650;
+      white-space:nowrap;
+    }
+    .btn:hover{ border-color:#d1d5db; }
 
-    try{
-      const res = await fetch(N8N_WEBHOOK_URL, {
-        method: "POST",
-        headers: {"Content-Type":"application/json"},
-        body: JSON.stringify({ sessionId, message: text, history })
+    .btn.primary{
+      background: var(--blue);
+      border-color: var(--blue);
+      color:#fff;
+    }
+    .btn.primary:hover{ background: var(--blue2); border-color: var(--blue2); }
+
+    .arrow{
+      width: 16px;
+      height: 16px;
+      display:block;
+    }
+
+    /* Powered by */
+    .powered{
+      position: fixed;
+      right: 14px;
+      bottom: 12px;
+      font-size: 12px;
+      color: var(--muted2);
+      user-select:none;
+    }
+
+    /* Modal */
+    .modal{ position:fixed; inset:0; display:none; z-index:9999; }
+    .modal.is-open{ display:block; }
+
+    .modal__backdrop{
+      position:absolute; inset:0;
+      background: rgba(17,24,39,.50);
+      backdrop-filter: blur(8px);
+    }
+
+    .modal__panel{
+      position:relative;
+      width:min(860px, calc(100% - 24px));
+      margin: 6vh auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+
+    .modal__head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 12px;
+      padding: 14px 14px;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .modal__head b{
+      font-size: 14px;
+      letter-spacing: -.1px;
+    }
+    .modal__sub{
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .x{
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor:pointer;
+    }
+    .x:hover{ color: var(--text); border-color:#d1d5db; }
+
+    /* Contenedor widget */
+    #n8nChatMount{
+      padding: 12px;
+      background: #fff;
+      min-height: 70vh;
+    }
+
+    /* =========
+       “Skin” del widget n8n (lo máximo posible con CSS)
+       ========= */
+
+    /* El widget normalmente pinta su propio layout. Esto lo suaviza. */
+    #n8nChatMount .n8n-chat{
+      border-radius: 16px;
+      overflow:hidden;
+      border: 1px solid var(--border);
+      background: #fff;
+      box-shadow: 0 12px 35px rgba(17,24,39,.08);
+    }
+
+    /* Tipografía suave */
+    #n8nChatMount, #n8nChatMount *{
+      font-family: var(--font) !important;
+    }
+
+    /* Intento de neutralizar colores muy fuertes si el widget los trae */
+    #n8nChatMount .n8n-chat *{
+      border-color: var(--border) !important;
+    }
+
+    /* Si el widget expone botones/enviar, les damos azul corporativo.
+       (Depende de la versión/clases internas; si no aplica, no rompe nada.) */
+    #n8nChatMount button{
+      border-radius: 14px !important;
+    }
+
+    #n8nChatMount button[type="submit"],
+    #n8nChatMount .send-button,
+    #n8nChatMount .n8n-chat__send,
+    #n8nChatMount .n8n-chat button.primary{
+      background: var(--blue) !important;
+      color: #fff !important;
+      border-color: var(--blue) !important;
+    }
+    #n8nChatMount button[type="submit"]:hover{
+      background: var(--blue2) !important;
+      border-color: var(--blue2) !important;
+    }
+
+    /* Responsive modal */
+    @media (max-width: 560px){
+      .top{ flex-direction:column; align-items:stretch; }
+      .btn{ width:100%; justify-content:center; }
+      .modal__panel{ margin: 3vh auto; }
+      #n8nChatMount{ min-height: 75vh; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <h1>Customer Centric Chat</h1>
+        <p class="subtitle">
+          Cuando disponga y esté cómodo, por favor, hábleme de su empresa, su sector, sus productos/servicios y, sobre todo, de su buyer persona.
+          Iremos paso a paso. Una pregunta cada vez.
+        </p>
+      </div>
+
+      <!-- Botón que abre el chat -->
+      <button class="btn primary" id="btnSupport" type="button" title="Consultanos">
+        Consultanos
+        <svg class="arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 12h12" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          <path d="M13 6l6 6-6 6" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="powered">Powered by Kukulcan AI</div>
+
+  <!-- ===== MODAL CHAT ===== -->
+  <div id="supportModal" class="modal" aria-hidden="true">
+    <div class="modal__backdrop" data-close="1"></div>
+
+    <div class="modal__panel" role="dialog" aria-modal="true" aria-label="Consultanos">
+      <div class="modal__head">
+        <div>
+          <b>Consultanos</b>
+          <div class="modal__sub">Chat conectado a n8n</div>
+        </div>
+        <button class="x" id="btnCloseSupport" type="button" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div id="n8nChatMount"></div>
+    </div>
+  </div>
+  <!-- ===== /MODAL CHAT ===== -->
+
+  <script>
+    const supportModal = document.getElementById("supportModal");
+    const btnSupport = document.getElementById("btnSupport");
+    const btnCloseSupport = document.getElementById("btnCloseSupport");
+
+    function openSupport(){
+      supportModal.classList.add("is-open");
+      supportModal.setAttribute("aria-hidden","false");
+    }
+    function closeSupport(){
+      supportModal.classList.remove("is-open");
+      supportModal.setAttribute("aria-hidden","true");
+    }
+
+    btnSupport.addEventListener("click", openSupport);
+    btnCloseSupport.addEventListener("click", closeSupport);
+    supportModal.addEventListener("click", (e)=>{
+      if (e.target && e.target.getAttribute("data-close") === "1") closeSupport();
+    });
+    document.addEventListener("keydown", (e)=>{
+      if (e.key === "Escape" && supportModal.classList.contains("is-open")) closeSupport();
+    });
+  </script>
+
+  <!-- ===== n8n Chat Widget (JS) - se monta dentro del modal ===== -->
+  <script type="module">
+    import { createChat } from "https://cdn.jsdelivr.net/npm/@n8n/chat/chat.bundle.es.js";
+
+    const WEBHOOK_URL = "https://kukulcanai.app.n8n.cloud/webhook/1c5310c1-7963-487b-bc5c-f860eba187d6/chat";
+    const mountEl = document.getElementById("n8nChatMount");
+
+    let mounted = false;
+
+    function ensureMounted(){
+      if (mounted) return;
+      mounted = true;
+
+      createChat({
+        webhookUrl: WEBHOOK_URL,
+        target: "#n8nChatMount"
       });
-
-      const data = await res.json();
-
-      const bot = data.assistantMessage || "No recibí respuesta del servidor.";
-      add("assistant", bot);
-      history.push({role:"assistant", content:bot});
-      localStorage.setItem(histKey, JSON.stringify(history));
-
-      if(data.briefCvText){
-        lastBrief = data.briefCvText;
-        localStorage.setItem(briefKey, lastBrief);
-        copyBriefBtn.disabled = false;
-      }
-      if(data.csvText){
-        lastCsv = data.csvText;
-        localStorage.setItem(csvKey, lastCsv);
-        downloadCsvBtn.disabled = false;
-      }
-
-      statusEl.textContent = data.stage === "done"
-        ? "✅ Listo. Guardado y exportable."
-        : "🧩 Recogiendo datos…";
-
-    } catch(e){
-      statusEl.textContent = "❌ Error conectando con n8n (URL/CORS/workflow).";
-      add("assistant", "No he podido conectar con n8n. Revisa la URL del webhook y que el workflow esté activado.");
-    } finally{
-      sendBtn.disabled = false;
     }
-  }
 
-  // Enter envía, Shift+Enter salto
-  msgEl.addEventListener("keydown", (e)=>{
-    if(e.key === "Enter" && !e.shiftKey){
-      e.preventDefault();
-      send();
+    // Monta el widget al abrir el modal
+    document.getElementById("btnSupport").addEventListener("click", ensureMounted);
+  </script>
+</body>
+</html>";
+    const mountEl = document.getElementById("n8nChatMount");
+
+    let mounted = false;
+
+    function ensureMounted(){
+      if (mounted) return;
+      mounted = true;
+
+      createChat({
+        webhookUrl: WEBHOOK_URL,
+        target: "#n8nChatMount"
+      });
     }
-  });
-  sendBtn.addEventListener("click", send);
 
-  copyBriefBtn.addEventListener("click", async ()=>{
-    if(!lastBrief) return;
-    await navigator.clipboard.writeText(lastBrief);
-    statusEl.textContent = "📋 Brief copiado.";
-  });
-
-  downloadCsvBtn.addEventListener("click", ()=>{
-    if(!lastCsv) return;
-    const blob = new Blob([lastCsv], {type:"text/csv;charset=utf-8"});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "kukulcan_brief.csv";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    statusEl.textContent = "⬇️ CSV descargado.";
-  });
-
-  newSessionBtn.addEventListener("click", ()=>{
-    sessionId = uid();
-    history = [];
-    lastBrief = "";
-    lastCsv = "";
-    localStorage.setItem(sidKey, sessionId);
-    localStorage.setItem(histKey, "[]");
-    localStorage.removeItem(briefKey);
-    localStorage.removeItem(csvKey);
-    statusEl.textContent = "Sesión reiniciada.";
-    render();
-  });
-</script>
+    // Monta el widget al abrir el modal
+    document.getElementById("btnSupport").addEventListener("click", ensureMounted);
+  </script>
 </body>
 </html>
