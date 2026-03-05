@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Consultanos</title>
+
+  <!-- Estilos del widget oficial de n8n -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@n8n/chat/style.css" />
+
+  <style>
+    :root{
+      --bg:#f6f7f9;
+      --panel:#ffffff;
+      --text:#0f172a;
+      --muted:#6b7280;
+      --border:#e5e7eb;
+      --blue:#2563eb;
+      --blue2:#1d4ed8;
+      --shadow: 0 18px 45px rgba(0,0,0,.18);
+      --radius: 18px;
+      --maxw: 860px;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding: 18px;
+    }
+
+    .shell{
+      width: min(var(--maxw), 100%);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 10px 35px rgba(0,0,0,.06);
+      padding: 22px;
+    }
+
+    h1{
+      margin:0 0 10px 0;
+      font-size: 18px;
+      letter-spacing: -.2px;
+    }
+    p{
+      margin:0 0 16px 0;
+      color: var(--muted);
+      line-height: 1.4;
+      font-size: 14px;
+    }
+
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 0;
+      background: var(--blue);
+      color: #fff;
+      cursor:pointer;
+      font-weight: 650;
+      width: 100%;
+    }
+    .btn:hover{ background: var(--blue2); }
+
+    /* Modal */
+    .modal{
+      position:fixed;
+      inset:0;
+      display:none;
+      z-index:9999;
+    }
+    .modal.open{ display:block; }
+
+    .backdrop{
+      position:absolute;
+      inset:0;
+      background: rgba(15,23,42,.55);
+      backdrop-filter: blur(8px);
+    }
+
+    .panel{
+      position:relative;
+      width: min(760px, calc(100% - 24px));
+      margin: 6vh auto;
+      border-radius: 18px;
+      background: #0b1220; /* fondo oscuro dentro del modal */
+      border: 1px solid rgba(255,255,255,.10);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+
+    .head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding: 14px 14px;
+      color: #e9eefc;
+      border-bottom: 1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.03);
+    }
+    .head b{ font-size: 14px; }
+    .head small{ display:block; color: rgba(233,238,252,.70); margin-top: 2px; }
+
+    .x{
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      color: #e9eefc;
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor:pointer;
+    }
+
+    #chatMount{
+      padding: 14px;
+      min-height: 65vh;
+      background: rgba(0,0,0,.10);
+    }
+
+    /* Que el widget quede “bonito” dentro del modal */
+    #chatMount .n8n-chat{
+      border-radius: 14px;
+      overflow:hidden;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="shell">
+    <h1>Customer Centric Chat</h1>
+    <p>
+      Cuando disponga y esté cómodo, por favor, hábleme de su empresa, su sector, sus productos/servicios y, sobre todo,
+      de su buyer persona. Iremos paso a paso.
+    </p>
+
+    <button class="btn" id="openChat">💬 Consultanos</button>
+  </div>
+
+  <!-- Modal del chat -->
+  <div class="modal" id="modal" aria-hidden="true">
+    <div class="backdrop" id="backdrop"></div>
+
+    <div class="panel" role="dialog" aria-modal="true" aria-label="Consultanos">
+      <div class="head">
+        <div>
+          <b>Consultanos</b>
+          <small>Chat conectado a n8n</small>
+        </div>
+        <button class="x" id="closeChat" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="chatMount"></div>
+    </div>
+  </div>
+
+  <!-- Montaje del widget de n8n -->
+  <script type="module">
+    import { createChat } from "https://cdn.jsdelivr.net/npm/@n8n/chat/chat.bundle.es.js";
+
+    // 👇 CAMBIA ESTO POR TU URL REAL
+    const WEBHOOK_URL = "PEGA_AQUI_TU_URL_DE_N8N_CHAT";
+
+    const modal = document.getElementById("modal");
+    const openBtn = document.getElementById("openChat");
+    const closeBtn = document.getElementById("closeChat");
+    const backdrop = document.getElementById("backdrop");
+    const mount = document.getElementById("chatMount");
+
+    let mounted = false;
+
+    function openModal(){
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+
+      // Montar una sola vez
+      if (!mounted){
+        mounted = true;
+        createChat({
+          webhookUrl: WEBHOOK_URL,
+          target: "#chatMount"
+        });
+      }
+    }
+
+    function closeModal(){
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+    }
+
+    openBtn.addEventListener("click", openModal);
+    closeBtn.addEventListener("click", closeModal);
+    backdrop.addEventListener("click", closeModal);
+    document.addEventListener("keydown", (e)=>{
+      if(e.key === "Escape" && modal.classList.contains("open")) closeModal();
+    });
+  </script>
+</body>
+</html>
